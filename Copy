@@ -1,0 +1,126 @@
+-- Avatar Copier v4 - Полная локальная замена аватара
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "AvatarCopierV4"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+local Frame = Instance.new("Frame")
+Frame.Size = UDim2.new(0, 340, 0, 200)
+Frame.Position = UDim2.new(0.5, -170, 0.4, 0)
+Frame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+Frame.BorderSizePixel = 0
+Frame.Active = true
+Frame.Draggable = true
+Frame.Parent = ScreenGui
+
+Instance.new("UICorner", Frame).CornerRadius = UDim.new(0, 12)
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 50)
+Title.BackgroundTransparency = 1
+Title.Text = "🔄 Полная замена аватара"
+Title.TextColor3 = Color3.fromRGB(0, 200, 255)
+Title.TextScaled = true
+Title.Font = Enum.Font.GothamBold
+Title.Parent = Frame
+
+local TextBox = Instance.new("TextBox")
+TextBox.Size = UDim2.new(0.9, 0, 0, 45)
+TextBox.Position = UDim2.new(0.05, 0, 0.35, 0)
+TextBox.PlaceholderText = "Никнейм игрока..."
+TextBox.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+TextBox.TextColor3 = Color3.new(1,1,1)
+TextBox.TextScaled = true
+TextBox.Font = Enum.Font.Gotham
+TextBox.Parent = Frame
+Instance.new("UICorner", TextBox).CornerRadius = UDim.new(0, 8)
+
+local ApplyBtn = Instance.new("TextButton")
+ApplyBtn.Size = UDim2.new(0.9, 0, 0, 45)
+ApplyBtn.Position = UDim2.new(0.05, 0, 0.62, 0)
+ApplyBtn.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+ApplyBtn.Text = "ПРИМЕНИТЬ (заменить себя)"
+ApplyBtn.TextColor3 = Color3.new(1,1,1)
+ApplyBtn.TextScaled = true
+ApplyBtn.Font = Enum.Font.GothamBold
+ApplyBtn.Parent = Frame
+Instance.new("UICorner", ApplyBtn).CornerRadius = UDim.new(0, 8)
+
+local ResetBtn = Instance.new("TextButton")
+ResetBtn.Size = UDim2.new(0.9, 0, 0, 35)
+ResetBtn.Position = UDim2.new(0.05, 0, 0.85, 0)
+ResetBtn.BackgroundColor3 = Color3.fromRGB(100, 100, 100)
+ResetBtn.Text = "Сбросить на свой аватар"
+ResetBtn.TextColor3 = Color3.new(1,1,1)
+ResetBtn.TextScaled = true
+ResetBtn.Font = Enum.Font.Gotham
+ResetBtn.Parent = Frame
+Instance.new("UICorner", ResetBtn).CornerRadius = UDim.new(0, 8)
+
+-- Функция замены
+local function applyAvatar(username)
+    local character = LocalPlayer.Character
+    if not character then
+        warn("[Copier] Персонаж не загружен. Перезайди или подожди.")
+        return
+    end
+
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    if not humanoid then
+        warn("[Copier] Humanoid не найден!")
+        return
+    end
+
+    local success, userId = pcall(function()
+        return Players:GetUserIdFromNameAsync(username)
+    end)
+
+    if not success or not userId then
+        warn("[Copier] Игрок не найден!")
+        return
+    end
+
+    local descSuccess, description = pcall(function()
+        return Players:GetHumanoidDescriptionFromUserId(userId)
+    end)
+
+    if not descSuccess or not description then
+        warn("[Copier] Не удалось загрузить описание аватара")
+        return
+    end
+
+    -- Двойное применение для стабильности
+    pcall(function() humanoid:ApplyDescription(description) end)
+    task.wait(0.3)
+    pcall(function() humanoid:ApplyDescription(description) end)
+
+    print("✅ Ты теперь выглядишь как " .. username .. " (только для тебя)")
+end
+
+local function resetToMyAvatar()
+    local character = LocalPlayer.Character
+    if not character then return end
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    if humanoid then
+        pcall(function()
+            local myDesc = Players:GetHumanoidDescriptionFromUserId(LocalPlayer.UserId)
+            humanoid:ApplyDescription(myDesc)
+        end)
+        print("✅ Возвращён твой оригинальный аватар")
+    end
+end
+
+ApplyBtn.MouseButton1Click:Connect(function()
+    ApplyBtn.BackgroundColor3 = Color3.fromRGB(0, 120, 200)
+    task.delay(0.2, function() ApplyBtn.BackgroundColor3 = Color3.fromRGB(0, 170, 255) end)
+    applyAvatar(TextBox.Text)
+end)
+
+ResetBtn.MouseButton1Click:Connect(resetToMyAvatar)
+
+print("✅ Avatar Copier v4 загружен! Теперь ты полностью меняешься на аватар другого игрока (локально).")
